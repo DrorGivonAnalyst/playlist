@@ -148,12 +148,12 @@
     <button onclick="stopAll()" style="background-color:#d32f2f;">⏹️ עצור הכול</button>
     <button onclick="toggleLoop()" id="loopBtn" style="background-color:#616161;">🔁 הפעל לולאה</button>
   </div>
-  <div class="container" id="playlist">
-    <h3 style="text-align: center; margin-top: 50px; font-size: 14px; color: #ccc; font-size: 5.2vw;">Play List</h3>
-      <div class="song"><h3>Animal Inctinct</h3><audio controls><source src="music/animalinstinct.mp3" type="audio/mpeg" /></audio></div>
-     <div class="song"><h3>Piece Of My Heart</h3><audio controls><source src="music/pieceofmyheart.mp3" type="audio/mpeg" /></audio></div>
-     <div class="song"><h3>No Rain</h3><audio controls><source src="music/norain.mp3" type="audio/mpeg" /></audio></div>
-   </div>
+<div class="container" id="mainPlaylist">
+  <h3 style="text-align: center; margin-top: 50px; font-size: 14px; color: #ccc; font-size: 5.2vw;">Play List</h3>
+  <div class="song"><h3>Animal Inctinct</h3><audio controls><source src="music/animalinstinct.mp3" type="audio/mpeg" /></audio></div>
+  <div class="song"><h3>Piece Of My Heart</h3><audio controls><source src="music/pieceofmyheart.mp3" type="audio/mpeg" /></audio></div>
+  <div class="song"><h3>No Rain</h3><audio controls><source src="music/norain.mp3" type="audio/mpeg" /></audio></div>
+</div>
   <br>
      <div class="container" id="playlist">
     <h3 style="text-align: center; margin-top: 50px; font-size: 14px; color: #ccc; font-size: 5.2vw;">הקלטות ושירים נוספים</h3>
@@ -177,60 +177,78 @@
 <br><br>
    
   </footer>  
-  <script>
-    const audios = document.querySelectorAll("audio");
-    let currentIndex = 0;
-    let loopMode = false;
+ <script>
+  // שירי הפלייליסט הראשי (ללולאה ולכפתורים)
+  const playlistAudios = document.querySelectorAll("#mainPlaylist audio");
+  // כל קבצי האודיו בדף (לעצירה כללית ולמניעת ניגון כפול)
+  const allAudios = document.querySelectorAll("audio");
+  let currentIndex = 0;
+  let loopMode = false;
 
-    for (let i = 0; i < audios.length; i++) {
-      audios[i].addEventListener("ended", () => {
-        if (i + 1 < audios.length) {
-          currentIndex = i + 1;
-          audios[currentIndex].play();
-          scrollToAudio(currentIndex);
-        } else if (loopMode) {
-          currentIndex = 0;
-          audios[currentIndex].play();
-          scrollToAudio(currentIndex);
+  // כשמתחילים לנגן שיר כלשהו, עוצרים את כל האחרים
+  allAudios.forEach(audio => {
+    audio.addEventListener("play", () => {
+      allAudios.forEach(other => {
+        if (other !== audio) {
+          other.pause();
         }
       });
-    }
+      // עדכון האינדקס אם השיר שייך לפלייליסט הראשי
+      const idx = Array.from(playlistAudios).indexOf(audio);
+      if (idx !== -1) currentIndex = idx;
+    });
+  });
 
-    function startPlaylist() {
-      stopAll();
-      currentIndex = 0;
-      audios[currentIndex].play();
-    }
+  // התקדמות אוטומטית רק בתוך הפלייליסט הראשי
+  playlistAudios.forEach((audio, i) => {
+    audio.addEventListener("ended", () => {
+      if (i + 1 < playlistAudios.length) {
+        currentIndex = i + 1;
+        playlistAudios[currentIndex].play();
+        scrollToAudio(currentIndex);
+      } else if (loopMode) {
+        currentIndex = 0;
+        playlistAudios[currentIndex].play();
+        scrollToAudio(currentIndex);
+      }
+    });
+  });
 
-    function nextSong() {
-      audios[currentIndex].pause();
-      audios[currentIndex].currentTime = 0;
-      currentIndex = (currentIndex + 1) % audios.length;
-      audios[currentIndex].play();
-      scrollToAudio(currentIndex);
-    }
+  function startPlaylist() {
+    stopAll();
+    currentIndex = 0;
+    playlistAudios[currentIndex].play();
+  }
 
-    function stopAll() {
-      audios.forEach(audio => {
-        audio.pause();
-        audio.currentTime = 0;
-      });
-    }
+  function nextSong() {
+    playlistAudios[currentIndex].pause();
+    playlistAudios[currentIndex].currentTime = 0;
+    currentIndex = (currentIndex + 1) % playlistAudios.length;
+    playlistAudios[currentIndex].play();
+    scrollToAudio(currentIndex);
+  }
 
-    function toggleLoop() {
-      loopMode = !loopMode;
-      const loopBtn = document.getElementById("loopBtn");
-      loopBtn.style.backgroundColor = loopMode ? "#1db954" : "#616161";
-      loopBtn.innerText = loopMode ? "🔁 לולאה פעילה" : "🔁 הפעל לולאה";
-    }
+  function stopAll() {
+    allAudios.forEach(audio => {
+      audio.pause();
+      audio.currentTime = 0;
+    });
+  }
 
-    function scrollToAudio(index) {
-      window.scrollTo({
-        top: audios[index].parentElement.offsetTop - 20,
-        behavior: 'smooth'
-      });
-    }
-  </script>
+  function toggleLoop() {
+    loopMode = !loopMode;
+    const loopBtn = document.getElementById("loopBtn");
+    loopBtn.style.backgroundColor = loopMode ? "#1db954" : "#616161";
+    loopBtn.innerText = loopMode ? "🔁 לולאה פעילה" : "🔁 הפעל לולאה";
+  }
+
+  function scrollToAudio(index) {
+    window.scrollTo({
+      top: playlistAudios[index].parentElement.offsetTop - 20,
+      behavior: 'smooth'
+    });
+  }
+</script>
 </body>
 </html>
 
